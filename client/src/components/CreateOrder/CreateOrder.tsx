@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { API, CargoType, Address, CalculationResult, CreateOrderData } from '../../services/api';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { API, CargoType, Address, CreateOrderData } from '../../services/api';
 import './CreateOrder.css';
 
 interface CreateOrderProps {
@@ -7,12 +8,36 @@ interface CreateOrderProps {
   onOrderCreated?: (orderId: number) => void;
 }
 
-const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }) => {
+interface CalculationResult {
+  calculation_id: number;
+  calculated_price: number;
+  base_price: number;
+  city_multiplier: number;
+  formula: string;
+}
+
+const CreateOrder: React.FC<CreateOrderProps> = ({ onOrderCreated }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [cargoTypes, setCargoTypes] = useState<CargoType[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  
+  // Состояние для формы добавления адреса
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [newAddress, setNewAddress] = useState({
+    full_address: '',
+    address_type: 'pickup' as 'pickup' | 'delivery',
+    city: '',
+    contact_person: '',
+    contact_phone: '',
+    is_default: false
+  });
+
+  // Получаем данные из калькулятора (если есть)
+  const calculationData = location.state?.calculationData;
 
   const [formData, setFormData] = useState<CreateOrderData>({
     customer_full_name: '',
@@ -22,12 +47,12 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
     cargo_description: '',
     cargo_type_id: 0,
     quantity_places: 1,
-    weight_kg: undefined,
-    volume_m3: undefined,
+    weight_kg: calculationData?.weight_kg || undefined,
+    volume_m3: calculationData?.volume_m3 || undefined,
     dimensions: { length: 0, width: 0, height: 0 },
     declared_value: undefined,
     temperature_requirements: '',
-    total_price: calculation?.calculated_price || 0,
+    total_price: calculationData?.calculated_price || 0,
     payment_method: 'transfer'
   });
 
@@ -35,14 +60,18 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
     loadData();
   }, []);
 
+  // Если есть данные из калькулятора, предзаполняем форму
   useEffect(() => {
-    if (calculation) {
+    if (calculationData) {
       setFormData(prev => ({
         ...prev,
-        total_price: calculation.calculated_price
+        cargo_type_id: calculationData.cargo_type_id,
+        weight_kg: calculationData.weight_kg,
+        volume_m3: calculationData.volume_m3,
+        total_price: calculationData.calculated_price
       }));
     }
-  }, [calculation]);
+  }, [calculationData]);
 
   const loadData = async () => {
     try {
@@ -81,6 +110,37 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
     }
   };
 
+  const handleNewAddressChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    setNewAddress(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
+    }));
+  };
+
+  const handleAddAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const result = await API.cargo.addAddress(newAddress);
+      // Обновляем список адресов
+      const updatedAddresses = await API.cargo.getUserAddresses();
+      setAddresses(updatedAddresses);
+      setShowAddressForm(false);
+      setNewAddress({
+        full_address: '',
+        address_type: 'pickup',
+        city: '',
+        contact_person: '',
+        contact_phone: '',
+        is_default: false
+      });
+      setSuccess('Адрес успешно добавлен');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError('Ошибка при добавлении адреса');
+      setTimeout(() => setError(''), 3000);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,7 +169,7 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
 
       const orderData: CreateOrderData = {
         ...formData,
-        calculation_id: calculation?.calculation_id
+        calculation_id: calculationData?.calculation_id
       };
 
       const result = await API.cargo.createOrder(orderData);
@@ -119,6 +179,7 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
         onOrderCreated(result.order_id);
       }
 
+      // Очищаем форму
       setFormData({
         customer_full_name: '',
         customer_phone: '',
@@ -136,6 +197,11 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
         payment_method: 'transfer'
       });
 
+      // Через 2 секунды перенаправляем на список заказов
+      setTimeout(() => {
+        navigate('/orders');
+      }, 2000);
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка при создании заказа');
     } finally {
@@ -150,13 +216,20 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
     <div className="create-order">
       <h2>Создание заказа на доставку</h2>
       
-      {calculation && (
+      {calculationData && (
         <div className="calculation-info">
           <h3>Информация о расчете</h3>
-          <p><strong>Стоимость доставки:</strong> {calculation.calculated_price.toFixed(2)} руб.</p>
-          <p><strong>Номер расчета:</strong> {calculation.calculation_id}</p>
+          <p><strong>Стоимость доставки:</strong> {calculationData.calculated_price.toFixed(2)} руб.</p>
+          <p><strong>Вес:</strong> {calculationData.weight_kg} кг</p>
+          <p><strong>Объем:</strong> {calculationData.volume_m3} м³</p>
+          <p><strong>Город назначения:</strong> {calculationData.city_to}</p>
+          <p><strong>Тип груза:</strong> {calculationData.cargo_type_name}</p>
+          <p><strong>Номер расчета:</strong> {calculationData.calculation_id}</p>
         </div>
       )}
+
+      {success && <div className="success-message">{success}</div>}
+      {error && <div className="error-message">{error}</div>}
 
       <form onSubmit={handleSubmit} className="order-form">
         <div className="form-section">
@@ -201,12 +274,18 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
               >
                 <option value="">Выберите адрес забора</option>
                 {pickupAddresses.map((address: Address) => (
-  <option key={address.address_id} value={address.address_id}>
-    {address.full_address} ({address.contact_person})
-  </option>
-))}
+                  <option key={address.address_id} value={address.address_id}>
+                    {address.full_address} ({address.contact_person})
+                  </option>
+                ))}
               </select>
-              <small>Нет подходящего адреса? <a href="#add-address">Добавить новый</a></small>
+              <button 
+                type="button" 
+                className="btn-add-address"
+                onClick={() => setShowAddressForm(!showAddressForm)}
+              >
+                {showAddressForm ? 'Отмена' : '+ Добавить новый адрес'}
+              </button>
             </div>
             <div className="form-group">
               <label htmlFor="delivery_address_id">Адрес доставки *</label>
@@ -218,7 +297,7 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
                 required
               >
                 <option value="">Выберите адрес доставки</option>
-                {deliveryAddresses.map(address => (
+                {deliveryAddresses.map((address: Address) => (
                   <option key={address.address_id} value={address.address_id}>
                     {address.full_address} ({address.contact_person})
                   </option>
@@ -226,6 +305,89 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
               </select>
             </div>
           </div>
+
+          {/* Форма добавления нового адреса */}
+          {showAddressForm && (
+            <div className="address-form">
+              <h4>Добавить новый адрес</h4>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="address_type">Тип адреса *</label>
+                  <select
+                    id="address_type"
+                    name="address_type"
+                    value={newAddress.address_type}
+                    onChange={handleNewAddressChange}
+                    required
+                  >
+                    <option value="pickup">Адрес забора</option>
+                    <option value="delivery">Адрес доставки</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="city">Город *</label>
+                  <input
+                    type="text"
+                    id="city"
+                    name="city"
+                    value={newAddress.city}
+                    onChange={handleNewAddressChange}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="full_address">Полный адрес *</label>
+                <input
+                  type="text"
+                  id="full_address"
+                  name="full_address"
+                  value={newAddress.full_address}
+                  onChange={handleNewAddressChange}
+                  placeholder="Улица, дом, квартира/офис"
+                  required
+                />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="contact_person">Контактное лицо *</label>
+                  <input
+                    type="text"
+                    id="contact_person"
+                    name="contact_person"
+                    value={newAddress.contact_person}
+                    onChange={handleNewAddressChange}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="contact_phone">Контактный телефон *</label>
+                  <input
+                    type="tel"
+                    id="contact_phone"
+                    name="contact_phone"
+                    value={newAddress.contact_phone}
+                    onChange={handleNewAddressChange}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-group checkbox">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="is_default"
+                    checked={newAddress.is_default}
+                    onChange={handleNewAddressChange}
+                  />
+                  Использовать как адрес по умолчанию
+                </label>
+              </div>
+              <button type="button" onClick={handleAddAddress} className="btn-submit-address">
+                Сохранить адрес
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="form-section">
@@ -402,9 +564,6 @@ const CreateOrder: React.FC<CreateOrderProps> = ({ calculation, onOrderCreated }
           {loading ? 'Создание заказа...' : 'Создать заказ'}
         </button>
       </form>
-
-      {error && <div className="error-message">{error}</div>}
-      {success && <div className="success-message">{success}</div>}
     </div>
   );
 };

@@ -38,6 +38,7 @@ authRouter.post("/", async (req, res) => {
 
 authRouter.post("/register", async (req, res) => {
     const { login, password, role = USER_ROLES.CLIENT, profileData = {} } = req.body;
+// profileData может содержать email
 
     const existingUser = await getUserByLogin(login);
     if (existingUser) {

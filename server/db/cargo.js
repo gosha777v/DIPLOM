@@ -8,8 +8,20 @@ const ADDRESSES_TABLE = "addresses";
 
 module.exports = {
     getCargoTypes: async () => {
-        return await getDb().all(`SELECT * FROM ${CARGO_TYPES_TABLE} ORDER BY name`);
-    },
+    return await getDb().all(`
+        SELECT 
+            MIN(type_id) as type_id,
+            name,
+            description,
+            base_price_per_kg,
+            base_price_per_m3,
+            requires_temperature,
+            created_at
+        FROM ${CARGO_TYPES_TABLE}
+        GROUP BY name
+        ORDER BY name
+    `);
+},
 
     getCargoTypeById: async (typeId) => {
         return await getDb().get(`SELECT * FROM ${CARGO_TYPES_TABLE} WHERE type_id = ?`, typeId);
@@ -134,6 +146,12 @@ module.exports = {
             ORDER BY o.created_at DESC
         `, userId);
     },
+    // Временно добавить для проверки
+getAllOrdersDebug: async () => {
+    const orders = await getDb().all(`SELECT * FROM orders`);
+    console.log('Все заказы в БД:', orders);
+    return orders;
+},
 
     getOrderById: async (orderId) => {
         return await getDb().get(`
@@ -151,26 +169,26 @@ module.exports = {
     },
 
     getAllOrders: async () => {
-        return await getDb().all(`
-            SELECT o.*, u.login as user_login, ct.name as cargo_type_name,
-                   pa.full_address as pickup_address, da.full_address as delivery_address,
-                   osh.new_status as current_status
-            FROM ${ORDERS_TABLE} o
-            LEFT JOIN users u ON o.user_id = u.id
-            LEFT JOIN ${CARGO_TYPES_TABLE} ct ON o.cargo_type_id = ct.type_id
-            LEFT JOIN ${ADDRESSES_TABLE} pa ON o.pickup_address_id = pa.address_id
-            LEFT JOIN ${ADDRESSES_TABLE} da ON o.delivery_address_id = da.address_id
-            LEFT JOIN (
-                SELECT osh1.* FROM order_status_history osh1
-                INNER JOIN (
-                    SELECT order_id, MAX(changed_at) as max_changed_at
-                    FROM order_status_history
-                    GROUP BY order_id
-                ) osh2 ON osh1.order_id = osh2.order_id AND osh1.changed_at = osh2.max_changed_at
-            ) osh ON o.order_id = osh.order_id
-            ORDER BY o.created_at DESC
-        `);
-    },
+    return await getDb().all(`
+        SELECT o.*, u.login as user_login, ct.name as cargo_type_name,
+               pa.full_address as pickup_address, da.full_address as delivery_address,
+               osh.new_status as current_status
+        FROM ${ORDERS_TABLE} o
+        LEFT JOIN users u ON o.user_id = u.id
+        LEFT JOIN ${CARGO_TYPES_TABLE} ct ON o.cargo_type_id = ct.type_id
+        LEFT JOIN ${ADDRESSES_TABLE} pa ON o.pickup_address_id = pa.address_id
+        LEFT JOIN ${ADDRESSES_TABLE} da ON o.delivery_address_id = da.address_id
+        LEFT JOIN (
+            SELECT osh1.* FROM order_status_history osh1
+            INNER JOIN (
+                SELECT order_id, MAX(changed_at) as max_changed_at
+                FROM order_status_history
+                GROUP BY order_id
+            ) osh2 ON osh1.order_id = osh2.order_id AND osh1.changed_at = osh2.max_changed_at
+        ) osh ON o.order_id = osh.order_id
+        ORDER BY o.created_at DESC
+    `);
+},
 
     updateOrderStatus: async (orderId, newStatus, changedByUserId, notes = '') => {
         const currentStatus = await getDb().get(

@@ -63,6 +63,7 @@ export type Address = {
 export type Order = {
   order_id: number;
   user_id: number;
+  user_login?: string;  // Добавляем это поле (опционально, так как для клиента может не быть)
   calculation_id?: number;
   order_number: string;
   status: string;

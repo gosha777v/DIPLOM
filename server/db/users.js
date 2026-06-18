@@ -15,16 +15,18 @@ module.exports = {
     USER_ROLES,
     
     addUser: async (login, password, role = USER_ROLES.CLIENT, profileData = {}) => {
-        const newUser = {
-            login,
-            password: md5(password),
-            role
-        };
-        
-        const result = await getDb().run(
-            `INSERT INTO ${TABLE_NAME} (login, password, role) VALUES (?, ?, ?)`,
-            newUser.login, newUser.password, newUser.role
-        );
+    const { email } = profileData; // добавить email
+    const newUser = {
+        login,
+        password: md5(password),
+        email: email || null,
+        role
+    };
+    
+    const result = await getDb().run(
+        `INSERT INTO ${TABLE_NAME} (login, password, email, role) VALUES (?, ?, ?, ?)`,
+        newUser.login, newUser.password, newUser.email, newUser.role
+    );
         newUser.id = result.lastID;
 
         if (Object.keys(profileData).length > 0) {

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { API, CargoType, CityPrice, CalculationRequest } from '../../services/api';
+import { useNavigate } from 'react-router-dom';
+import { API, CargoType, CityPrice, CalculationRequest, CalculationResult } from '../../services/api';
 import './Calculator.css';
 
 const Calculator: React.FC = () => {
+  const navigate = useNavigate();
   const [cargoTypes, setCargoTypes] = useState<CargoType[]>([]);
   const [cities, setCities] = useState<CityPrice[]>([]);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<CalculationResult | null>(null);
   const [error, setError] = useState('');
 
   const [formData, setFormData] = useState<CalculationRequest>({
@@ -67,6 +69,33 @@ const Calculator: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCreateOrder = () => {
+    if (!result) return;
+
+    // Получаем данные о типе груза и городе
+    const selectedCargoType = cargoTypes.find(t => t.type_id === formData.cargo_type_id);
+    const selectedCity = cities.find(c => c.city_name === formData.city_to);
+
+    // Передаем все данные через state
+    navigate('/create-order', {
+      state: {
+        calculationData: {
+          calculation_id: result.calculation_id,
+          cargo_type_id: formData.cargo_type_id,
+          cargo_type_name: selectedCargoType?.name || '',
+          cargo_type_description: selectedCargoType?.description || '',
+          weight_kg: formData.weight_kg || 0,
+          volume_m3: formData.volume_m3 || 0,
+          city_to: formData.city_to,
+          city_multiplier: result.city_multiplier,
+          calculated_price: result.calculated_price,
+          base_price: result.base_price,
+          formula: result.formula
+        }
+      }
+    });
   };
 
   const selectedCargoType = cargoTypes.find(type => type.type_id === formData.cargo_type_id);
@@ -168,9 +197,7 @@ const Calculator: React.FC = () => {
           <div className="result-actions">
             <button 
               className="create-order-btn"
-              onClick={() => {
-                console.log('Создание заказа с расчетом:', result.calculation_id);
-              }}
+              onClick={handleCreateOrder}
             >
               Создать заказ
             </button>

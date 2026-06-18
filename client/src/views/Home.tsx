@@ -1,49 +1,60 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { API } from "../services/api";
 import './Home.css';
 
 function Home() {
-  const [result, setResult] = useState("");
+  const navigate = useNavigate();
   const [error, setError] = useState("");
-  const [isLogged, setLogged] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [isLogged, setIsLogged] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const userRequest = async () => {
-      setLogged(false);
-      setResult("");
+    const checkAuth = async () => {
+      setLoading(true);
       setError("");
       try {
-        const userData = await API.user.getCurrentUser();
-        setUser(userData);
-        setResult(`Добро пожаловать, ${userData.login}`);
-        setLogged(true);
+        const response = await API.auth.check();
+        if (response.authenticated && response.user) {
+          setUser(response.user);
+          setIsLogged(true);
+        }
       } catch (e) {
         if (e instanceof Error) {
           setError(e.message);
         }
+        setIsLogged(false);
+        setUser(null);
+      } finally {
+        setLoading(false);
       }
     };
-    userRequest();
+    checkAuth();
   }, []);
 
-  const handleLogout = () => {
-    const logoutRequest = async () => {
-      try {
-        await API.auth.logout();
-        setLogged(false);
-        setResult("");
-        setUser(null);
-        window.location.reload();
-      } catch (e) {
-        if (e instanceof Error) {
-          setError(e.message);
-        }
+  const handleLogout = async () => {
+    try {
+      await API.auth.logout();
+      setIsLogged(false);
+      setUser(null);
+      navigate('/');
+      // Принудительно перезагружаем страницу, чтобы обновить Layout
+      window.location.reload();
+    } catch (e) {
+      if (e instanceof Error) {
+        setError(e.message);
       }
-    };
-    logoutRequest();
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="container fade-in">
+        <div className="loading-spinner">Загрузка...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="container fade-in">
@@ -65,9 +76,9 @@ function Home() {
         </div>
       </div>
 
-      {result && (
+      {isLogged && user && (
         <div className="alert alert-success">
-          <strong>Успешно!</strong> {result}
+          <strong>✅ Добро пожаловать!</strong> {user.login}
         </div>
       )}
       
@@ -113,6 +124,8 @@ function Home() {
             <p><strong>Роль:</strong> {user.role === 'admin' ? 'Администратор' : 'Клиент'}</p>
             {user.full_name && <p><strong>ФИО:</strong> {user.full_name}</p>}
             {user.company_name && <p><strong>Компания:</strong> {user.company_name}</p>}
+            {user.phone && <p><strong>Телефон:</strong> {user.phone}</p>}
+            {user.email && <p><strong>Email:</strong> {user.email}</p>}
           </div>
           <div className="actions">
             <button onClick={handleLogout} className="btn btn-outline">
@@ -122,7 +135,7 @@ function Home() {
         </div>
       )}
 
-      {!isLogged && (
+      {!isLogged && !loading && (
         <div className="card auth-promo">
           <div className="card-header">
             <h3 className="card-title">Начните работу с Авианорд</h3>

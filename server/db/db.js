@@ -12,13 +12,14 @@ const initDb = async () => {
     }
 
     await db.exec(`
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            login TEXT NOT NULL UNIQUE,
-            password TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'client',
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`);
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    login TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    email TEXT,
+    role TEXT NOT NULL DEFAULT 'client',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
 
     await db.exec(`
         CREATE TABLE IF NOT EXISTS user_profiles (
@@ -41,15 +42,15 @@ const initDb = async () => {
         )`);
 
     await db.exec(`
-        CREATE TABLE IF NOT EXISTS cargo_types (
-            type_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            description TEXT,
-            base_price_per_kg DECIMAL(10,2),
-            base_price_per_m3 DECIMAL(10,2),
-            requires_temperature BOOLEAN DEFAULT FALSE,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`);
+    CREATE TABLE IF NOT EXISTS cargo_types (
+        type_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        description TEXT,
+        base_price_per_kg DECIMAL(10,2),
+        base_price_per_m3 DECIMAL(10,2),
+        requires_temperature BOOLEAN DEFAULT FALSE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
 
     await db.exec(`
         CREATE TABLE IF NOT EXISTS city_prices (

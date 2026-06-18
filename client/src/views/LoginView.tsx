@@ -8,25 +8,25 @@ const LoginView = () => {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
 
-  const onSubmit = (data: LoginFormData) => {
-    const authRequest = async () => {
-      setResult("");
-      setError("");
-      try {
-        await API.auth.login(data);
-        setResult("Пользователь успешно вошел!");
-        setTimeout(() => {
-          navigate("/");
-        }, 1000);
-      } catch (e) {
-        if (e instanceof Error) {
-          setError(e.message);
-        }
-      }
-    };
-    authRequest();
-  };
+ const onSubmit = (data: LoginFormData) => {
+  const authRequest = async () => {
+    setResult("");
+    setError("");
+    try {
+      await API.auth.login(data);
+      setResult("Пользователь успешно вошел!");
 
+      window.dispatchEvent(new Event('authChanged'));
+
+      navigate("/");
+    } catch (e) {
+      if (e instanceof Error) {
+        setError(e.message);
+      }
+    }
+  };
+  authRequest();
+};
   return (
     <div>
       <LoginForm onSubmit={onSubmit}/>

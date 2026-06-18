@@ -47,6 +47,50 @@
   border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
+/* Сетка для карточек */
+.grid {
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Карточки */
+.card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.3);
+  border-color: var(--accent-primary);
+}
+
+.card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 0.5rem;
+}
+
 .feature-card {
   text-align: center;
   transition: all 0.3s ease;
@@ -59,20 +103,36 @@
 
 .feature-icon {
   font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Уведомления */
+.alert {
+  padding: 1rem;
+  border-radius: 8px;
   margin-bottom: 1rem;
+  border-left: 4px solid;
 }
 
-.feature-card .card-header {
-  flex-direction: column;
-  border: none;
-  padding-bottom: 0;
+.alert-success {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: var(--success);
+  color: var(--success);
 }
 
-.feature-card .card-title {
-  font-size: 1.1rem;
+.alert-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: var(--error);
+  color: var(--error);
 }
 
-/* ОБНОВЛЕННЫЕ СТИЛИ ДЛЯ КНОПОК */
+.alert-info {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* Профиль пользователя */
 .user-welcome {
   max-width: 500px;
   margin: 2rem auto;
@@ -92,8 +152,10 @@
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
+/* Промо-блок для неавторизованных */
 .auth-promo {
   text-align: center;
   max-width: 600px;
@@ -103,10 +165,64 @@
 .auth-promo .actions {
   justify-content: center;
   margin-top: 1.5rem;
-  gap: 2rem; /* Увеличил отступ между кнопками */
+  gap: 2rem;
 }
 
-/* Адаптивность для кнопок */
+/* Кнопки */
+.btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  background: var(--border-color);
+  transform: translateY(-1px);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-outline:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* Спиннер загрузки */
+.loading-spinner {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+/* Адаптивность */
 @media (max-width: 768px) {
   .hero-logo {
     flex-direction: column;
@@ -122,11 +238,19 @@
     height: 50px;
   }
 
-  /* На мобильных уменьшаем отступ между кнопками */
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+
   .auth-promo .actions {
     gap: 1rem;
     flex-direction: column;
     align-items: center;
+  }
+
+  .auth-promo .actions .btn {
+    width: 100%;
+    max-width: 250px;
   }
 }
 
